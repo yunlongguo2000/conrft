@@ -17,7 +17,6 @@ from serl_launcher.networks.reward_classifier import load_classifier_func
 from experiments.config import DefaultTrainingConfig
 from experiments.task1_pick_banana.wrapper import PickBananaEnv, GripperPenaltyWrapper
 
-
 class EnvConfig(DefaultEnvConfig):
     SERVER_URL: str = "http://127.0.0.2:5000/"
     REALSENSE_CAMERAS = {
@@ -97,7 +96,6 @@ class EnvConfig(DefaultEnvConfig):
         "rotational_Ki": 0.0,
     }  # only for reset procedure
     MAX_EPISODE_LENGTH = 100
- 
 
 class TrainConfig(DefaultTrainingConfig):
     image_keys = ["side_policy_256", "wrist_1"]

@@ -99,7 +99,6 @@ def _unpack(batch):
 
     return batch
 
-
 def load_resnet10_params(agent, image_keys=("image",), public=True):
     """
     Load pretrained resnet10 params from github release to an agent.
@@ -143,13 +142,12 @@ def load_resnet10_params(agent, image_keys=("image",), public=True):
         with open(file_path, "rb") as f:
             encoder_params = pkl.load(f)
 
-    param_count = sum(x.size for x in jax.tree_leaves(encoder_params))
+    param_count = sum(x.size for x in jax.tree_util.tree_leaves(encoder_params))
     print(
         f"Loaded {param_count/1e6}M parameters from ResNet-10 pretrained on ImageNet-1K"
     )
 
     new_params = agent.state.params
-
     for image_key in image_keys:
         if "modules_calql_actor" in new_params.keys():
             new_encoder_params = new_params["modules_calql_actor"]["encoder"][
@@ -169,17 +167,14 @@ def load_resnet10_params(agent, image_keys=("image",), public=True):
                     new_encoder_params = new_params["modules_critic"]["encoder"][
                         f"encoder_{image_key}"
                     ]
-            
         if "pretrained_encoder" in new_encoder_params:
             new_encoder_params = new_encoder_params["pretrained_encoder"]
         for k in new_encoder_params:
             if k in encoder_params:
                 new_encoder_params[k] = encoder_params[k]
                 print(f"replaced {k} in pretrained_encoder")
-
     agent = agent.replace(state=agent.state.replace(params=new_params))
     return agent
-
 
 def get_weightings(weight_schedule, snrs, sigma_data):
     if weight_schedule == "snr":

@@ -64,7 +64,6 @@ def add_embeddings_to_trajectory(trajectory, model, tasks):
     """
     for i in range(len(trajectory)):
         observation = trajectory[i]['observations']
-
         image_primary = observation["side_policy_256"]
         image_wrist = observation["wrist_1"]
         # Add batch dimension
@@ -86,7 +85,6 @@ def add_embeddings_to_trajectory(trajectory, model, tasks):
         trajectory[i]['embeddings'] = action_embeddings
 
     return trajectory
-
 
 def add_next_embeddings_to_trajectory(trajectory):
     """

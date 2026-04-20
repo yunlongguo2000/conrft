@@ -1,4 +1,5 @@
 import os
+os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
 from tqdm import tqdm
 import numpy as np
 import copy
@@ -6,7 +7,6 @@ import pickle as pkl
 import datetime
 from absl import app, flags
 import time
-
 from experiments.mappings import CONFIG_MAPPING
 from data_util import add_mc_returns_to_trajectory
 

@@ -11,7 +11,8 @@ from serl_launcher.common.wandb import WandBLogger
 from serl_launcher.agents.continuous.bc import BCAgent
 from serl_launcher.agents.continuous.sac import SACAgent
 from serl_launcher.agents.continuous.sac_single import SACAgentSingleArm
-from serl_launcher.serl_launcher.agents.continuous.conrft_single_octo_cp import ConrftCPOctoAgentSingleArm
+from serl_launcher.agents.continuous.conrft_single_octo_cp import ConrftCPOctoAgentSingleArm
+# from serl_launcher.serl_launcher.agents.continuous.conrft_single_octo_cp import ConrftCPOctoAgentSingleArm
 from serl_launcher.vision.data_augmentations import batched_random_crop
 
 ##############################################################################
@@ -248,7 +249,7 @@ def make_batch_augmentation_func(image_keys) -> callable:
     return augment_batch
 
 
-def make_trainer_config(port_number: int = 3333, broadcast_port: int = 3334):
+def make_trainer_config(port_number: int = 3332, broadcast_port: int = 3331):
     return TrainerConfig(
         port_number=port_number,
         broadcast_port=broadcast_port,

@@ -6,7 +6,7 @@ from flax.training.train_state import TrainState
 from flax.training import checkpoints
 import optax
 from typing import Callable, Dict, List
-
+from pathlib import Path
 
 from serl_launcher.vision.resnet_v1 import resnetv1_configs, PreTrainedResNetEncoder
 from serl_launcher.common.encoding import EncodingWrapper
@@ -46,7 +46,8 @@ def create_classifier(
     key: jnp.ndarray,
     sample: Dict,
     image_keys: List[str],
-    pretrained_encoder_path: str = "../resnet10_params.pkl",
+    pretrained_encoder_path: str = str(Path("~/conrft/examples/experiments/resnet10_params.pkl").expanduser()),
+    # "../resnet10_params.pkl"
     n_way: int = 2,
 ):
     pretrained_encoder = resnetv1_configs["resnetv1-10-frozen"](
@@ -79,10 +80,9 @@ def create_classifier(
         params=params,
         tx=optax.adam(learning_rate=1e-4),
     )
-
     with open(pretrained_encoder_path, "rb") as f:
         encoder_params = pkl.load(f)
-    param_count = sum(x.size for x in jax.tree_leaves(encoder_params))
+    param_count = sum(x.size for x in jax.tree_util.tree_leaves(encoder_params))
     print(
         f"Loaded {param_count/1e6}M parameters from ResNet-10 pretrained on ImageNet-1K"
     )

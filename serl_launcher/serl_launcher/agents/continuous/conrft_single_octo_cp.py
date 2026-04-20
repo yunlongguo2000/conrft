@@ -8,7 +8,6 @@ import flax
 import flax.linen as nn
 import jax
 import jax.numpy as jnp
-
 from serl_launcher.common.common import JaxRLTrainState, ModuleDict, nonpytree_field
 from serl_launcher.common.encoding import EncodingWrapper, OctoEncodingWrapper
 from serl_launcher.common.optimizers import make_optimizer
@@ -338,8 +337,8 @@ class ConrftCPOctoAgentSingleArm(flax.struct.PyTreeNode):
             batch["tasks"], batch["observations"], batch["embeddings"], x_t, t, rng=policy_rng2, grad_params=params)
 
         snrs = get_snr(t)
-        weights = get_weightings("karras", snrs, self.config["sigma_data"])
-
+        weights = get_weightings("uniform", snrs, self.config["sigma_data"])
+        # weights = get_weightings("karras", snrs, self.config["sigma_data"])
         recon_diffs = (distiller - x_start) ** 2
         recon_loss = (mean_flat(recon_diffs) * weights).mean()
 

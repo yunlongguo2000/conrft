@@ -167,3 +167,10 @@ wandb
 .vscode
 .idea
 datasets/debug_dataset/bridge_dataset/1.0.0/action_*
+
+# Custom ignore rules
+octo-small/
+insert_test_tube/
+insert_test_tube_random/
+pick_insert_test_tube/
+

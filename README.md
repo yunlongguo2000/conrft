@@ -1,105 +1,44 @@
-# ConRFT: A Reinforced Fine-tuning Method for VLA Models via Consistency Policy
+# 安装配置[Conrft](https://github.com/cccedric/conrft)环境
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Static Badge](https://img.shields.io/badge/Project-Page-a)](https://cccedric.github.io/conrft/)
-
-We provide examples to fine-tune Octo, on the top of [HIL-SERL](https://github.com/rail-berkeley/hil-serl) that provides the base environment to perform robotic manipulation tasks with human interventions. The following sections describe how to use our code. 
+1. 参考 [config.md](./config.md) 步骤安装，franka配置环境需要参考conrft原本 [README.md]([./README.md]) 的机器人部分。
+2. 下载 [octo-small](https://huggingface.co/rail-berkeley/octo-small) 模型于 `examples/` 下。
 
 
-**Table of Contents**
-- [ConRFT: A Reinforced Fine-tuning Method for VLA Models via Consistency Policy](#conrft-a-reinforced-fine-tuning-method-for-vla-models-via-consistency-policy)
-  - [🛠️ Installation Instructions](#️-installation-instructions)
-  - [💻 Overview and Code Structure](#-overview-and-code-structure)
-  - [✉️ Contact](#️-contact)
-  - [🙏 Acknowledgement](#-acknowledgement)
-  - [📝 Citation](#-citation)
+# 安装配置[Robo-Dopamine](https://github.com/FlagOpen/Robo-Dopamine)
 
-## 🛠️ Installation Instructions
-1. **Setup Conda Environment:**
-    create an environment with
-    ```bash
-    conda create -n conrft python=3.10
-    ```
+1. 按照 `Robo-Dopamine` 仓库说明，单独创建其 Conda 环境进行奖励模型的训练。
+2. 将全参微调后的模型复制到 `examples/weights/` 路径下，例如：
+   `examples/weights/finetune-Robo-Dopamine-GRM-2.0-8B-Preview (~17G)`
+3. 将 `Robo-Dopamine` 环境直接安装到 Conrft Conda 环境里面。
 
-2. **Install Jax as follows:**
-    - For CPU (not recommended):
-        ```bash
-        pip install --upgrade "jax[cpu]"
-        ```
+# 开始运行
 
-    - For GPU:
-        ```bash
-        pip install --upgrade "jax[cuda11_pip]==0.4.20" -f https://storage.googleapis.com/jax-releases/jax_cuda_releases.html
-        ```
-    - See the [Jax Github page](https://github.com/google/jax) for more details on installing Jax.
+- 按照 [start.md](./start.md) 步骤进行：
 
-3. **Install the Octo**
-    ```bash
-    git clone git@github.com:cccedric/octo.git
-    cd octo
-    pip install -e .
-    pip install -r requirements.txt
-    ```
-    **Note**: This is a personalized fork of Octo, adding custom functions while preserving its core capabilities for general-purpose robotic manipulation.
+1. 若使用 Conrft 原本的基于视觉的稀疏奖励，则进行步骤 `1、3、4、5、6、7`
+   不建议采用其稀疏奖励，因为到达目标后完全可以通过人为按键判断任务完成，走`3、4`流程纯粹浪费时间。
+2. 若采用 `Robo-Dopamine` 的密集 + 稀疏奖励，则进行步骤 `1、5、6、7`。
 
-4. **Install the serl_launcher**
-    ```bash
-    cd serl_launcher
-    pip install -e .
-    pip install -r requirements.txt
-    ```
+# 说明
+1. `start.md` 中，除了`步骤 1` 的机器人启动和`步骤 7` 的 server.py 是在本地运行，其他均在服务器。
 
-5. **Install for serl_robot_infra** 
+2. `examples/experiments/mappings.py` 中存储的是程序运行所需要的配置文件：
+   - 服务器端选择 `config_learner`
+   - 本地选择 `config_actor`
+
+3. `config_actor` 中存储的是本地运行需要的配置：
+   - EnvConfig 和 get_environment 会直接影响训练和收数据配置
+
+4. `config_learner` 中存储的是服务器运行需要的配置：
+   - TrainConfig 的内容会直接影响训练和收数据配置
+   - EnvConfig 和 get_environment 的内容更改不会影响训练和收数据配置, 但程序内部 learner 需要 env 对象进行一些 actor 或 obs 的 shape 采样，所以保留了这两个配置用于 fake env 的加载
+
+5. `conrft_single_octo_cp.py` 的 `341` 行将 `karras` 修改成了 `uniform`：
+   - 原因：在非短序列任务上，karras 配置会出现离线 RL 时 diffusion 的 bc_loss 震荡不收敛，而 uniform 不会
+   - 实测：虽然指标上 karras 震荡而 uniform 收敛，但实际机械臂性能上二者没有明显区别
+
+6. 如果要`conrft`原本仓库的代码，配置用的就是`config.py`，训练用的是`train_conrft_octo.py`。但建议直接配conrft仓库，因为这个repo代码已经有一些改动，很久没跑过原代码了，可能会有不知道的bug.
    
-   Please refer to the [README](./serl_robot_infra/README.md) in the `serl_robot_infra` directory for installation instructions and details on operating the Franka robot arm. This document includes guidance on setting up the impedance-based [serl_franka_controllers](https://github.com/rail-berkeley/serl_franka_controllers). After completing the installation, you should be able to start the robot server and interact with the `franka_env` gym for hardware control.
-
-
-## 💻 Overview and Code Structure
-
-We offers a set of code for fine-tuning Octo in robotic manipulation tasks. The approach's pipeline consists of an actor thread and a learner thread, both of which interact with the robot gym environment. These two threads operate asynchronously, with data transmitted from the actor to the learner node over the network using [agentlace](https://github.com/youliangtan/agentlace). The learner thread periodically updates the policy and syncs it with the actor. 
-
-**Table for code structure**
-
-| Code Directory | Description |
-| --- | --- |
-| examples | Scripts for policy training, demonstration data collection, reward classifier training |
-| serl_launcher | Main code for Agent Training |
-| serl_launcher.agents | Agent Policies (e.g. SAC, BC) |
-| serl_launcher.wrappers | Gym env wrappers |
-| serl_launcher.data | Replay buffer and data store |
-| serl_launcher.vision | Vision related models and utils |
-| serl_robot_infra | Robot infra for running with real robots |
-| serl_robot_infra.robot_servers | Flask server for sending commands to robot via ROS |
-| serl_robot_infra.franka_env | Gym env for Franka robot |
-
-We provide a step-by-step guide in [franka_walkthrough](/docs/franka_walkthrough.md) to fine-tune VLA with ConRFT on a Franka robot.
-
-## ✉️ Contact
-For any questions, please feel free to email [chenyuhui2022@ia.ac.cn](mailto:chenyuhui2022@ia.ac.cn).
-
-## 🙏 Acknowledgement
-Our code is built upon [CPQL](https://github.com/cccedric/cpql/), [Octo](https://github.com/octo-models/octo), [HIL-SERL](https://github.com/rail-berkeley/hil-serl). We thank all these authors for their nicely open sourced code and their great contributions to the community.
-
-## 📝 Citation
-
-If you find our research helpful and would like to reference it in your work, please consider using one of the following citations, depending on the format that best suits your needs:
-
-For the Arxiv version:
-```bibtex
-@article{chen2025conrft,
-  title={ConRFT: A Reinforced Fine-tuning Method for VLA Models via Consistency Policy},
-  author={Chen, Yuhui and Tian, Shuai and Liu, Shugao and Zhou, Yingting and Li, Haoran and Zhao, Dongbin},
-  journal={arXiv preprint arXiv:2502.05450},
-  year={2025}
-}
-```
-Or, for citing our work presented at the conference of RSS 2025:
-```bibtex
-@inproceedings{chen2025conrft, 
-    title={ConRFT: A Reinforced Fine-tuning Method for VLA Models via Consistency Policy}, 
-    author={Yuhui Chen and Shuai Tian and Shugao Liu and Yingting Zhou and Haoran Li and Dongbin Zhao}, 
-    booktitle={Proceedings of Robotics: Science and Systems, {RSS} 2025, Los Angeles, CA, USA, Jun 21-25, 2025}, 
-    doi={10.15607/RSS.2025.XXI.019},
-} 
-```
-
+# 其他工具
+1. `pick_reagent_bottle/test_demo_data.py:` 用于测试`步骤5`收集的demo的内容
+2. `pick_reagent_bottle/test_avg_rewards.py:` 在进行在线RL的时候，每一个episode都生成dopamine的视频会等待过多的时间。因此，可以在`config_learner`中将`visualize`和`only_vis_avg`都设置为`False`，则不会保存视频但会保存数据，等结束在线RL后，通过该程序进行视频生成。

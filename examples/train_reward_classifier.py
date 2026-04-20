@@ -20,7 +20,7 @@ from experiments.mappings import CONFIG_MAPPING
 
 FLAGS = flags.FLAGS
 flags.DEFINE_string("exp_name", None, "Name of experiment corresponding to folder.")
-flags.DEFINE_integer("num_epochs", 150, "Number of training epochs.")
+flags.DEFINE_integer("num_epochs", 1500, "Number of training epochs.")
 flags.DEFINE_integer("batch_size", 256, "Batch size.")
 
 
@@ -35,7 +35,7 @@ def main(_):
     # Create buffer for positive transitions
     pos_buffer = ReplayBuffer(env.observation_space, env.action_space, capacity=20000, include_label=True,)
 
-    success_paths = glob.glob(os.path.join(os.getcwd(), "classifier_data", "*success*.pkl"))
+    success_paths = glob.glob(os.path.join(os.getcwd(), "..", "..", "classifier_data", "*success*.pkl"))
     for path in success_paths:
         success_data = pkl.load(open(path, "rb"))
         for trans in success_data:
@@ -49,7 +49,7 @@ def main(_):
     
     # Create buffer for negative transitions
     neg_buffer = ReplayBuffer( env.observation_space, env.action_space, capacity=50000, include_label=True,)
-    failure_paths = glob.glob(os.path.join(os.getcwd(), "classifier_data", "*failure*.pkl"))
+    failure_paths = glob.glob(os.path.join(os.getcwd(), "..", "..", "classifier_data", "*failure*.pkl"))
     for path in failure_paths:
         failure_data = pkl.load( open(path, "rb"))
         for trans in failure_data:

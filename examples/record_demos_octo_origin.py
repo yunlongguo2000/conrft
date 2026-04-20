@@ -14,8 +14,8 @@ from octo.model.octo_model import OctoModel
 
 FLAGS = flags.FLAGS
 flags.DEFINE_string(
-    "exp_name", None, "Name of experiment corresponding to folder.")
-flags.DEFINE_integer("successes_needed", 20,
+    "exp_name", "insert_test_tube", "Name of experiment corresponding to folder.")
+flags.DEFINE_integer("successes_needed", 30,
                      "Number of successful demos to collect.")
 flags.DEFINE_float("reward_scale", 1.0, "reward_scale ")
 flags.DEFINE_float("reward_bias", 0.0, "reward_bias")
@@ -42,7 +42,7 @@ def main(_):
     pbar = tqdm(total=success_needed)
     trajectory = []
     returns = 0
-
+    print("config.discount: ", config.discount)
     while success_count < success_needed:
         actions = np.zeros(env.action_space.sample().shape)
         next_obs, rew, done, truncated, info = env.step(actions)

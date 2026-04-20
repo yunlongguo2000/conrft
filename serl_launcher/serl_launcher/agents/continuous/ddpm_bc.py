@@ -141,7 +141,7 @@ class DDPMBCAgent(flax.struct.PyTreeNode):
         
         key, rng = jax.random.split(seed)
         
-        observations = jax.tree.map(
+        observations = jax.tree_util.tree_map(
             lambda x: jnp.repeat(x, repeat, axis=1).reshape(
                 repeat, 1, *x.shape[2:]
             ),

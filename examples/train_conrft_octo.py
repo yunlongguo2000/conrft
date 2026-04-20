@@ -368,6 +368,7 @@ def learner(rng, tasks, agent, replay_buffer, demo_buffer, wandb_logger=None):
 
     agent = jax.block_until_ready(agent)
     server.publish_network(agent.state.params)
+    print(f"publish network step: {step}")
 
     # Loop to wait until replay_buffer is filled
     pbar = tqdm.tqdm(
@@ -386,6 +387,7 @@ def learner(rng, tasks, agent, replay_buffer, demo_buffer, wandb_logger=None):
     # send the initial network to the actor
     server.publish_network(agent.state.params)
     print_green("sent initial network to actor")
+    print(f"publish network step: {step}")
 
     # 50/50 sampling from RLPD, half from demo and half from online experience
     replay_iterator = replay_buffer.get_iterator(
@@ -437,7 +439,8 @@ def learner(rng, tasks, agent, replay_buffer, demo_buffer, wandb_logger=None):
         if step > 0 and step % (config.steps_per_update) == 0:
             agent = jax.block_until_ready(agent)
             server.publish_network(agent.state.params)
-
+            print(f"publish network step: {step}")
+            
         if step % config.log_period == 0 and wandb_logger:
             wandb_logger.log(update_info, step=step)
             wandb_logger.log({"timer": timer.get_average_times()}, step=step)
@@ -453,7 +456,6 @@ def learner(rng, tasks, agent, replay_buffer, demo_buffer, wandb_logger=None):
 def main(_):
     global config
     config = CONFIG_MAPPING[FLAGS.exp_name]()
-
     assert config.batch_size % num_devices == 0
     # seed
     rng = jax.random.PRNGKey(FLAGS.seed)
@@ -470,7 +472,7 @@ def main(_):
 
     octo_model = OctoModel.load_pretrained(config.octo_path)
     tasks = octo_model.create_tasks(texts=[config.task_desc])
-
+    print(f"config.discount: {config.discount}, gamma: {FLAGS.gamma}")
     if config.setup_mode == 'single-arm-fixed-gripper':
         agent: ConrftCPOctoAgentSingleArm = make_conrft_octo_cp_pixel_agent_single_arm(
             seed=FLAGS.seed,
@@ -509,7 +511,7 @@ def main(_):
 
     # replicate agent across devices
     # need the jnp.array to avoid a bug where device_put doesn't recognize primitives
-    agent = jax.device_put(jax.tree_map(
+    agent = jax.device_put(jax.tree_util.tree_map(
         jnp.array, agent), sharding.replicate())
 
     if FLAGS.checkpoint_path is not None and os.path.exists(FLAGS.checkpoint_path):
