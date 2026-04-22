@@ -8,7 +8,8 @@ export XLA_PYTHON_CLIENT_MEM_FRACTION=.5
 
 # Configuration
 A800_IP="localhost"  # A800's IP (learner binds to localhost)
-CHECKPOINT_PATH="/root/online_rl/conrft/examples/experiments/task1_pick_banana/conrft"
+# CHECKPOINT_PATH="/root/online_rl/conrft/examples/experiments/task1_pick_banana/conrft"
+CHECKPOINT_PATH="/home/yunlong/projects/real_world_rl/examples/experiments/task1_pick_banana/conrft"
 DEMO_PATH="./demo_data/task1_pick_banana_30_demos.pkl"
 
 echo "=========================================="
@@ -20,9 +21,10 @@ echo "Demo: $DEMO_PATH"
 echo "=========================================="
 
 # Start learner (fake_env=True automatically)
-cd /home/szl/real_world_rl/examples
+# cd /home/szl/real_world_rl/examples
+cd /home/yunlong/projects/real_world_rl/examples
 python train_conrft_octo.py \
-    --exp_name=task2_insert_vial \
+    --exp_name=task1_pick_banana \
     --checkpoint_path=$CHECKPOINT_PATH \
     --q_weight=1.0 \
     --bc_weight=0.1 \

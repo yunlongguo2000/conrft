@@ -89,7 +89,7 @@ cd serl_launcher
 python test_pyro_env.py --ip <LOCAL_MACHINE_IP> --port 9090
 ```
 
-Expected output:
+Expected output (exact shapes depend on the task's `config.py`):
 ```
 Testing Pyro5 Environment Connection
 ============================================================
@@ -97,16 +97,15 @@ Testing Pyro5 Environment Connection
 Connecting to remote environment at <LOCAL_MACHINE_IP>:9090...
 Connected to remote environment at PYRO:remote_env@<LOCAL_MACHINE_IP>:9090
 Remote action space: Box(-1.0, 1.0, (7,), float32)
-Remote observation space: Dict(...)
+Remote observation space: Dict(state, <image_keys...>)
 
 [Test 1] Action Space:
-  Shape: (7,)
-  Low: [-1. -1. -1. -1. -1. -1. -1.]
-  High: [1. 1. 1. 1. 1. 1. 1.]
+  Shape: (7,)          # 6 DOF + gripper
+  Low / High:  [-1 .. 1]
 
 [Test 2] Observation Space:
-  state: shape=(15,), dtype=float32
-  images: shape=(2, 84, 84), dtype=uint8
+  state: shape=(window_size, state_dim)   # e.g. task2_insert_vial: (2, 19)
+  <image_key>: shape=(window_size, H, W, 3)  # e.g. (2, 128, 128, 3) or (2, 256, 256, 3)
   ...
 
 All tests passed!
@@ -114,28 +113,28 @@ All tests passed!
 
 ### Step 3: Start Training
 
-#### 3.1 Start Learner (on A800)
+Use the task-specific launch scripts under `examples/experiments/<task>/`:
+
 ```bash
-cd examples
-python train_conrft_octo.py \
-    --exp_name task1_pick_banana \
+# Learner
+bash examples/experiments/task1_pick_banana/run_learner_conrft_remote.sh
+
+# Actor (new terminal)
+bash examples/experiments/task1_pick_banana/run_actor_conrft_remote.sh
+```
+
+These scripts set the correct env vars (GPU UUID pin, `HF_HUB_OFFLINE=1`, XLA memory fractions) and `cd` to the project root so relative paths like `classifier_ckpt/` resolve correctly. See [`SETUP_SUMMARY.md`](SETUP_SUMMARY.md) for the env var details.
+
+The raw Python command those scripts wrap is:
+```bash
+python examples/train_conrft_octo.py \
+    --exp_name <task_name> \
     --learner \
     --ip <A800_IP> \
     --demo_path /path/to/demo.pkl \
     --checkpoint_path /path/to/checkpoints
 ```
-
-#### 3.2 Start Actor (on A800)
-```bash
-cd examples
-python train_conrft_octo.py \
-    --exp_name task1_pick_banana \
-    --actor \
-    --ip <A800_IP> \
-    --use_pyro_env \
-    --pyro_env_ip <LOCAL_MACHINE_IP> \
-    --pyro_env_port 9090
-```
+(add `--actor --use_pyro_env --pyro_env_ip <LOCAL_MACHINE_IP> --pyro_env_port 9090` for the actor side.)
 
 ## Configuration Details
 
@@ -160,19 +159,16 @@ Pyro5.config.SERIALIZERS_ACCEPTED = {"pickle", "serpent"}
 
 ### Firewall Configuration
 
-**Local Machine**:
+Only the Local (Robot) machine needs inbound rules, because A800 hosts both learner and actor on the same box — agentlace traffic (3333/3334) stays on localhost.
+
+**Local (Robot) Machine**:
 ```bash
-# Allow A800 to access Pyro5 server
+# Allow A800 to reach the Pyro5 env server and the franka Flask server
 sudo ufw allow from <A800_IP> to any port 9090
 sudo ufw allow from <A800_IP> to any port 5000
 ```
 
-**A800 Machine**:
-```bash
-# Allow actor to connect to learner
-sudo ufw allow from <A800_IP> to any port 3333
-sudo ufw allow from <A800_IP> to any port 3334
-```
+**A800 Machine**: no inbound rules needed for this deployment.
 
 ## Troubleshooting
 
@@ -216,50 +212,13 @@ This is expected! A800 should NOT have `franka_env` installed. The Pyro5 wrapper
 
 ## Performance Optimization
 
-### Network Latency
-- Typical Pyro5 call: 10-50ms
-- Image transfer: 5-20ms (depends on resolution)
-- Total overhead: ~30-70ms per step
-
-### Bandwidth Usage
-- Observation size: ~50KB (state + compressed images)
-- Action size: ~28 bytes
-- Total: ~50KB per step × 10Hz = 500KB/s
+### Observed step rate
+Actor loop runs at ~**2 Hz** on real hardware (dominated by Franka control loop + camera capture, not network). This is the normal SERL control cadence, not a Pyro5 bottleneck.
 
 ### Tips
 1. Use compressed images (JPEG/PNG) in observation
-2. Reduce image resolution if needed (84x84 is usually enough)
+2. Image resolutions in use: 128×128 (wrist / classifier / demo) + 256×256 (policy). Reduce in `config.py` if bandwidth becomes an issue.
 3. Use wired Ethernet instead of WiFi
-
-## Alternative: ZeroRPC
-
-如果 Pyro5 有问题，可以考虑 ZeroRPC:
-
-```python
-# env_server.py (ZeroRPC version)
-import zerorpc
-
-class RemoteEnv:
-    def step(self, action):
-        obs, reward, done, truncated, info = self.env.step(action)
-        return [obs, reward, done, truncated, info]
-
-s = zerorpc.Server(RemoteEnv())
-s.bind("tcp://0.0.0.0:9090")
-s.run()
-```
-
-```python
-# pyro_env_wrapper.py (ZeroRPC version)
-import zerorpc
-
-class ZeroRPCEnvWrapper:
-    def __init__(self, ip, port):
-        self.client = zerorpc.Client(f"tcp://{ip}:{port}")
-        # ... similar to Pyro5 version
-```
-
-ZeroRPC 使用 MessagePack 序列化，对 numpy 数组支持也很好。
 
 ## Summary
 

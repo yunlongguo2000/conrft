@@ -1,0 +1,6 @@
+name: hilserl
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+prefix: /home/yunlong/miniconda3/envs/hilserl

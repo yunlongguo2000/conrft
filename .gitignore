@@ -170,10 +170,20 @@ datasets/debug_dataset/bridge_dataset/1.0.0/action_*
 
 octo-small/
 
-classifier_ckpt/
 classifier_data/
 
 demo_data/
 checkpoint_**/
 buffer/
 **_buffer/
+
+# But we DO want to track the reward classifier checkpoint (30 MB, needed for reproducibility).
+# Override the broad `checkpoint_**/` rule above.
+!classifier_ckpt/
+!classifier_ckpt/**
+
+# Redundant / stale sparse clones left over from earlier copilot work
+src/
+
+# Copilot CLI session dumps (we keep them under docs/ after renaming, never at repo root)
+/copilot-session-*.md

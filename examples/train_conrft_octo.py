@@ -324,31 +324,29 @@ def learner(rng, tasks, agent, replay_buffer, demo_buffer, wandb_logger=None):
     # Pretrain the model with the demo data
     if step < FLAGS.pretrain_steps:
         print_green("Pretraining the model with demo data")
+        pretrain_demo_iterator = demo_buffer.get_iterator(
+            sample_args={"batch_size": config.batch_size,
+                         "pack_obs": True, },
+            device=sharding.replicate(),
+        )
+        pretrain_tasks_batch = create_batch_tasks(tasks, config.batch_size)
         for step in tqdm.tqdm(range(start_step, FLAGS.pretrain_steps + 1), desc="pretraining"):
             for _ in range(config.cta_ratio - 1):
-                batch = next(demo_buffer.get_iterator(
-                    sample_args={"batch_size": config.batch_size,
-                                 "pack_obs": True, },
-                    device=sharding.replicate(),
-                ))
+                batch = next(pretrain_demo_iterator)
 
                 batch = {
                     **batch,
-                    "tasks": create_batch_tasks(tasks, config.batch_size),
+                    "tasks": pretrain_tasks_batch,
                 }
                 batch = frozen_dict.freeze(batch)
                 agent, critics_info = agent.update_calql(
                     batch, networks_to_update=train_critic_networks_to_update,)
 
-            batch = next(demo_buffer.get_iterator(
-                sample_args={"batch_size": config.batch_size,
-                             "pack_obs": True, },
-                device=sharding.replicate(),
-            ))
+            batch = next(pretrain_demo_iterator)
 
             batch = {
                 **batch,
-                "tasks": create_batch_tasks(tasks, config.batch_size),
+                "tasks": pretrain_tasks_batch,
             }
             batch = frozen_dict.freeze(batch)
 
