@@ -93,6 +93,62 @@ Robot 机上需要先起 franka server（5000）+ env_server（9090），详见 
 
 ---
 
+## 🌿 Git 仓库拓扑
+
+这个 fork 和两个上游仓库的关系：
+
+```
+cccedric/conrft              (ultimate upstream, 原作者)
+    │
+    ├─ fork → Shenzhaolong1330/real_world_rl   (同事的部署 fork, 有 pyro5 两机通信改造)
+    │                                          │
+    │                                          └─ Yunlong 在此之上继续工作
+    │                                             (A800 环境 + 文档 + perf fix)
+    │                                             │
+    └─ fork → yunlongguo2000/conrft            ← │ push 目的地
+                    ├─ main            (=cccedric)│
+                    ├─ ur-dopamine                │
+                    └─ deploy/franka_pyro5  ◄─────┘
+```
+
+本地 git remote 约定：
+
+| Remote | URL | 用途 |
+|---|---|---|
+| `origin` | `yunlongguo2000/conrft.git` | push 自己的工作、日常开发 |
+| `szl` | `Shenzhaolong1330/real_world_rl.git` | fetch 同事的部署更新 |
+
+当前工作分支：`deploy/franka_pyro5`。
+
+### 常用命令
+
+**日常开发 push 到自己的 fork**
+```bash
+git add . && git commit -m "..."
+git push                              # 默认推到 origin/deploy/franka_pyro5
+```
+
+**同步同事（Shenzhaolong1330）的新推送**
+```bash
+git fetch szl
+git merge szl/main                    # 线性 fast-forward（两 fork 历史直线相关）
+git push origin deploy/franka_pyro5
+```
+
+**同步上游 ConRFT（cccedric）的新版本**（如需）
+```bash
+git remote add upstream https://github.com/cccedric/conrft.git   # 一次性
+git fetch upstream
+git merge upstream/main
+git push origin deploy/franka_pyro5
+```
+
+### 关于 `octo/` 子目录
+
+`octo/` 目前被 `.gitignore` 排除，里面有为适配 JAX 0.4.28 做的**本地修改**（`typing.py` 的 `KeyArray → jax.Array`、`octo_model.py` 删除多余 `static_argnames`）。新机 clone 后需要手动 reapply 这些 patch，或者未来把 octo fork 一份并做成 submodule（详见 [`docs/SETUP_SUMMARY.md`](docs/SETUP_SUMMARY.md) "工作空间代码修改" 一节）。
+
+---
+
 ## 📜 引用 / License
 
 见上游 [`README.md`](README.md#-citation)。

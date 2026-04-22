@@ -298,3 +298,20 @@ bash examples/experiments/task2_insert_vial/run_actor_conrft_remote.sh
 2. **CPU 单线程 tf.data 管道** 限制 GPU 利用率在 40%；要更高需要改 `MemoryEfficientReplayBufferDataStore` 内部 `num_parallel_calls`
 3. **wandb 0.24.0 yanked**：换机器装时要点名版本号
 4. **`checkpoint_period=2000` + `keep=100`**：online 长跑到几十万步时磁盘要关注
+5. **`octo/` 未做成 submodule**：目前被 `.gitignore` 排除，本地改动（`typing.py`、`octo_model.py`）只存在本地。正规做法是 fork `cccedric/octo` → push 改动 → `git submodule add`。详见 [`../README_new.md`](../README_new.md#关于-octo-子目录)
+
+---
+
+## Git 仓库拓扑（本 fork）
+
+三方仓库关系 + 本地 remote 约定见 [`../README_new.md`](../README_new.md#-git-仓库拓扑)。简要：
+
+```
+Shenzhaolong1330/real_world_rl (szl)  ──┐
+                                        ├── 都 fork 自 cccedric/conrft，线性共祖
+yunlongguo2000/conrft (origin)        ──┘
+    └── deploy/franka_pyro5  ← 本套 A800 部署工作在这
+```
+
+- `origin/deploy/franka_pyro5`：`7b43f91` 及其后续（你自己的工作）
+- `szl/main`：同事 `Shenzhaolong1330` 的部署主干（同步命令见 `README_new.md`）
